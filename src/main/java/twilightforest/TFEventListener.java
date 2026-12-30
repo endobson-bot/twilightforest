@@ -3,8 +3,10 @@ package twilightforest;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockSapling;
@@ -704,21 +706,37 @@ public class TFEventListener {
                     player.getCommandSenderName());
 
             InventoryPlayer keepInventory = playerKeepsMap.get(player.getCommandSenderName());
+            List<ItemStack> displaced = new ArrayList<>();
             if (keepInventory != null) {
-                for (int i = 0; i < player.inventory.armorInventory.length; i++) {
+                int armorLength = Math.min(player.inventory.armorInventory.length, keepInventory.armorInventory.length);
+                for (int i = 0; i < armorLength; i++) {
                     if (keepInventory.armorInventory[i] != null) {
+                        ItemStack existing = player.inventory.armorInventory[i];
+                        if (existing != null && existing.stackSize > 0) {
+                            displaced.add(existing);
+                        }
                         player.inventory.armorInventory[i] = keepInventory.armorInventory[i];
                     }
                 }
-                for (int i = 0; i < player.inventory.mainInventory.length; i++) {
+                int mainLength = Math.min(player.inventory.mainInventory.length, keepInventory.mainInventory.length);
+                for (int i = 0; i < mainLength; i++) {
                     if (keepInventory.mainInventory[i] != null) {
+                        ItemStack existing = player.inventory.mainInventory[i];
+                        if (existing != null && existing.stackSize > 0) {
+                            displaced.add(existing);
+                        }
                         player.inventory.mainInventory[i] = keepInventory.mainInventory[i];
                     }
                 }
+                player.inventory.markDirty();
             }
 
             if (!restoreKeptBaubles(player)) {
                 player.addChatMessage(new ChatComponentTranslation("chat.tf.keptaccessoriespending"));
+            }
+
+            for (ItemStack stack : displaced) {
+                addToPlayerInventoryOrDrop(player, stack);
             }
 
             // spawn effect thingers
